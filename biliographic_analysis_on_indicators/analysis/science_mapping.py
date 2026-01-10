@@ -92,7 +92,6 @@ def show():
     display_reference_summary(df)
     display_cocitation_analysis(df)
     display_bibliographic_coupling_analysis(df)
-    display_coword_analysis(df)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -364,99 +363,6 @@ def display_top_20_bc_pairs_table(bc_df):
         key="top20_bc",
     )
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-#  Co-Word analysis
-# ─────────────────────────────────────────────────────────────────────────────
-def display_coword_analysis(df):
-    st.subheader("Co-Word Analysis (Focus Word)")
-
-    focus_word = st.text_input("Focus word", value="future").lower()
-    fields = st.multiselect(
-        "Fields to include", ["Title", "Abstract"], default=["Title", "Abstract"]
-    )
-    top_n = st.slider("Top N co-words to display", 5, 100, 20, step=5)
-
-    if not focus_word or not fields:
-        return
-
-    display_coword_graph(focus_word, fields, df, top_n)
-
-
-def display_coword_graph(focus_word, fields, df, top_n):
-    # Ensure NLTK stopwords are present
-    try:
-        nltk.data.find("corpora/stopwords")
-    except LookupError:
-        nltk.download("stopwords")
-
-    stop_words = set(stopwords.words("english"))
-
-    text_series = df[fields].fillna("").agg(" ".join, axis=1).str.lower()
-    subset = text_series[text_series.str.contains(focus_word, regex=False)]
-    if subset.empty:
-        st.info(f"No occurrences of '{focus_word}'.")
-        return
-
-    token_lists = [
-        [w for w in txt.split() if w.isalpha() and w not in stop_words] for txt in subset
-    ]
-
-    counter = Counter()
-    for tokens in token_lists:
-        counter.update(set(tokens) - {focus_word})
-
-    if not counter:
-        return
-
-    top_words = dict(counter.most_common(top_n))
-
-    # Build graph
-    G = nx.Graph()
-    G.add_node(focus_word, size=30)
-    for w, cnt in top_words.items():
-        G.add_node(w, size=10 + cnt)
-        G.add_edge(focus_word, w, weight=cnt)
-
-    # Visualise with PyVis
-    vis = make_network()
-    for node in G.nodes():
-        vis.add_node(
-    node,
-    label=nodenum,
-    title=f"{node}\n{metric}: {val:.4f}",
-    size=15 + 40 * (val / max_val if max_val else 0),
-    color=get_orange_color(val, max_val),
-    group=cid,
-    font={"size": 28, "color": "#000000"},   # <<< FORCE READABLE LABELS
-)
-    for u, v, d in G.edges(data=True):
-        vis.add_edge(u, v, value=d["weight"])
-
-    html_path = Path("coword.html")
-    vis.save_graph(str(html_path))
-    html = html_path.read_text(encoding="utf-8")
-
-    components.html(html, height=600)
-
-    safe_download(
-        st.download_button,
-        "Download Co-Word Graph (HTML)",
-        html,
-        "co_word_graph.html",
-        "text/html",
-        key="coword_html",
-    )
-    pdf_bytes = html_to_pdf_bytes(html)
-    if pdf_bytes:
-        safe_download(
-            st.download_button,
-            "Download Co-Word Graph (PDF)",
-            pdf_bytes,
-            "co_word_graph.pdf",
-            "application/pdf",
-            key="coword_pdf",
-        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────

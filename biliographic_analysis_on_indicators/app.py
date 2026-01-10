@@ -24,7 +24,6 @@ with tabs[2]:
 with tabs[3]:
     show_qualitative_analysis()
 
-##python3 -m streamlit run /Users/i553815/lerning/graphics/biliographic_analysis_on_indicators/app.py
 
 
 

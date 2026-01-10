@@ -134,41 +134,6 @@ def show():
         except Exception:
             st.error("not valid csv text")
 
-        # ─────────────────────── 2. BAR CHART: cited by year ───────────────────
-        st.subheader("📈 Cited Models by Year")
-        years = []
-        for a in articles:
-            match = re.search(r"(19|20)\d{2}", a["article"])
-            if match:
-                year = match.group(0)
-                for m in a["models"]:
-                    years.append(year)
-
-        if years:
-            years_df = pd.Series(years).value_counts().sort_index()
-            fig2, ax2 = plt.subplots(figsize=(8, 5))
-            bars2 = ax2.bar(years_df.index, years_df.values)
-
-            for bar in bars2:
-                yval = bar.get_height()
-                ax2.text(bar.get_x() + bar.get_width() / 2, yval + 0.1,
-                         int(yval), ha='center', va='bottom')
-
-            ax2.set_ylabel("Number of Cited Models")
-            ax2.set_xlabel("Year")
-            ax2.set_title("Cited Models by Year")
-            st.pyplot(fig2)
-
-            buf2 = io.BytesIO()
-            fig2.savefig(buf2, format="pdf", bbox_inches="tight")
-            st.download_button("Download chart as PDF",
-                               buf2.getvalue(),
-                               "cited_models_by_year.pdf",
-                               "application/pdf",
-                               key="pdf_cited_year")
-            plt.close(fig2)
-        else:
-            st.info("Could not extract years from article titles.")
 
         # ─────────────────────── 3. BAR CHART: last 5 years ────────────────────
         st.subheader("📊 Cited Models in the Last 5 Years")
